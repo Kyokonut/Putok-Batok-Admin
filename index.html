@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Putok Batok Admin</title>
+<style>
+:root {
+    --bg: #f4f6f9; --panel: #ffffff; --text: #333333; --muted: #777777;
+    --border: #eeeeee; --th-bg: #fff8ee; --input-bg: #ffffff; --brand: orange;
+}
+body.dark {
+    --bg: #14161a; --panel: #1f2329; --text: #e6e6e6; --muted: #9aa0a6;
+    --border: #2f343b; --th-bg: #2a2f36; --input-bg: #2a2f36;
+}
+* { margin: 0; padding: 0; text-decoration: none; list-style: none; box-sizing: border-box; font-family: Arial, sans-serif; }
+body { background: var(--bg); color: var(--text); transition: background .2s, color .2s; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 13px; }
+
+.wrapper { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar { width: 220px; background: var(--brand); color: white; padding: 20px 0; flex-shrink: 0; }
+.sidebar h2 { text-align: center; font-size: 18px; margin-bottom: 20px; padding: 0 10px; }
+.sidebar ul li { padding: 5px 0; }
+.sidebar ul li a { color: white; display: block; padding: 12px 20px; text-transform: uppercase; font-size: 13px; font-weight: bold; transition: .2s; }
+.sidebar ul li a:hover, .sidebar ul li a.active { background: white; color: #333; }
+.badge { background: #d9534f; color: white; padding: 2px 6px; border-radius: 10px; font-size: 11px; float: right; }
+.badge:empty { display: none; }
+
+/* Header */
+.header { width: 100%; flex-grow: 1; padding: 15px; min-width: 0; }
+.admin_header { background: var(--brand); padding: 0 20px; height: 55px; display: flex; justify-content: space-between; align-items: center; border-radius: 5px; }
+.fb-status { color: white; font-size: 14px; font-weight: bold; }
+.logout-btn { background: white; color: orange; font-weight: bold; padding: 7px 14px; border-radius: 5px; font-size: 14px; cursor: pointer; }
+.logout-btn:hover { background: #fff3e0; }
+.info { margin-top: 20px; }
+
+/* Cards */
+.cards-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+.card { background: var(--panel); padding: 20px; border-radius: 6px; border-left: 5px solid orange; box-shadow: 0 2px 4px rgba(0,0,0,.08); }
+.card h3 { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.card p { font-size: 24px; font-weight: bold; }
+
+/* Panels & tables */
+.panel { background: var(--panel); padding: 20px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,.08); overflow-x: auto; }
+.panel h3 { margin-bottom: 15px; }
+.panel-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+.panel-top h3 { margin-bottom: 0; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: var(--th-bg); }
+.empty-row td { text-align: center; padding: 30px; color: var(--muted); }
+
+/* Pills */
+.source-fb, .source-web, .source-walk { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+.source-fb { background: #e7f3ff; color: #1877f2; }
+.source-web { background: #eee; color: #555; }
+.source-walk { background: #e8f5e9; color: #2e7d32; }
+.status { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+.status.pending { background: #fff3cd; color: #856404; }
+.status.cooking { background: #ffe5d0; color: #d9534f; }
+.status.delivery { background: #cce5ff; color: #004085; }
+.status.delivered, .status.done, .status.free { background: #d4edda; color: #155724; }
+.status.cancelled { background: #f8d7da; color: #721c24; }
+
+/* Buttons & inputs */
+button, .btn-fb { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; color: white; }
+.btn-accept { background: #28a745; } .btn-dispatch { background: #007bff; } .btn-complete { background: #6c757d; }
+.btn-primary { background: orange; } .btn-danger { background: #d9534f; }
+.btn-fb { background: #1877f2; display: inline-block; padding: 9px 14px; font-size: 13px; }
+button:hover, .btn-fb:hover { opacity: .9; }
+input[type=text], input[type=password], input[type=number], select {
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--input-bg); color: var(--text); font-size: 13px;
+}
+
+/* Settings */
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.setting-row:last-child { border-bottom: none; }
+.switch { position: relative; width: 48px; height: 26px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 100%; height: 100%; position: absolute; inset: 0; margin: 0; cursor: pointer; z-index: 1; }
+.slider { position: absolute; inset: 0; background: #bbb; border-radius: 26px; transition: .2s; }
+.slider::before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: .2s; }
+.switch input:checked + .slider { background: orange; }
+.switch input:checked + .slider::before { transform: translateX(22px); }
+
+/* Profile */
+.profile { text-align: center; max-width: 420px; margin: 0 auto; padding: 30px; }
+.avatar { width: 80px; height: 80px; border-radius: 50%; background: orange; color: white; font-size: 34px; font-weight: bold; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
+.profile h3 { margin-bottom: 4px; }
+.profile-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.profile-actions button { padding: 10px; font-size: 13px; }
+
+/* Login + modal */
+.overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; }
+#login-overlay { background: var(--bg); }
+#modal-overlay { background: rgba(0,0,0,.5); }
+.box { background: var(--panel); padding: 24px; width: 340px; max-width: 92vw; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 12px; }
+#login-form { text-align: center; }
+#login-form h2 { color: orange; }
+#login-form button[type=submit] { padding: 10px; font-size: 14px; }
+.form-error { color: #d9534f; font-size: 13px; min-height: 16px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+@media (max-width: 800px) {
+    .wrapper { flex-direction: column; }
+    .sidebar { width: 100%; }
+    .sidebar ul { display: flex; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= SIGN-IN SCREEN ================= -->
+<div id="login-overlay" class="overlay hidden">
+    <form id="login-form" class="box">
+        <h2>Putok Batok Admin</h2>
+        <p class="muted">Sign in to continue</p>
+        <input type="text" id="login-user" placeholder="Username" autocomplete="username" required>
+        <input type="password" id="login-pass" placeholder="Password" autocomplete="current-password" required>
+        <div id="login-error" class="form-error"></div>
+        <button type="submit" class="btn-primary">Sign In</button>
+        <div class="toolbar" style="justify-content:center">
+            <button type="button" class="btn-complete" data-action="add-account">Add Account</button>
+            <button type="button" class="btn-dispatch" data-action="forgot-password">Forgot Password?</button>
+        </div>
+        <p class="muted">Demo login: admin / admin123</p>
+    </form>
+</div>
+
+<!-- ================= APP ================= -->
+<div class="wrapper hidden" id="app">
+
+    <div class="sidebar">
+        <h2>Putok Batok Admin</h2>
+        <ul id="nav">
+            <li><a href="#dashboard" data-page="dashboard">Dashboard</a></li>
+            <li><a href="#orders" data-page="orders">Orders <span class="badge" id="sidebar-badge"></span></a></li>
+            <li><a href="#menu" data-page="menu">Menu</a></li>
+            <li><a href="#earnings" data-page="earnings">Statistics</a></li>
+            <li><a href="#riders" data-page="riders">Delivery &amp; Riders</a></li>
+            <li><a href="#settings" data-page="settings">Settings</a></li>
+            <li><a href="#profile" data-page="profile">Profile</a></li>
+        </ul>
+    </div>
+
+    <div class="header">
+        <div class="admin_header">
+            <span class="fb-status">Sarap na Balik-Balikan!</span>
+            <a href="#" class="logout-btn" data-action="signout">Sign Out</a>
+        </div>
+
+        <div class="info">
+
+            <section id="page-dashboard" class="page">
+                <div class="panel" style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+                    <div><h3>Current Date &amp; Time</h3><div id="current-date" style="font-size:18px;font-weight:bold;margin-bottom:8px"></div><div id="current-clock" style="font-size:30px;font-weight:bold;font-variant-numeric:tabular-nums"></div></div>
+                    <div><h3 id="calendar-title">Calendar</h3><div id="current-calendar" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px"></div></div>
+                </div>
+                <div class="panel" style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn-primary" data-action="save-clear-dashboard">Save &amp; Clear Dashboard</button></div>
+                <div class="cards-container" id="stat-cards"></div>
+                <div class="panel">
+                    <h3>Recent Orders</h3>
+                    <table>
+                        <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+                        <tbody id="recent-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-orders" class="page hidden">
+                <div class="panel">
+                    <div class="panel-top">
+                        <h3>Incoming Orders</h3>
+                        <button class="btn-primary" data-action="new-order">+ Add Order</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Order ID</th><th>Time Slot</th><th>Customer</th><th>Source</th><th>Items</th><th>Address</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="orders-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-menu" class="page hidden">
+                <div class="panel">
+                    <div class="panel-top">
+                        <h3>Menu</h3>
+                        <button class="btn-primary" data-action="add-food">+ Add Menu Item</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Item</th><th>Category</th><th>Selling Price</th><th>Action</th></tr></thead>
+                        <tbody id="menu-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-earnings" class="page hidden">
+                <div class="panel">
+                    <div class="panel-top">
+                        <h3>Statistics</h3>
+                        <div class="toolbar">
+                            <span class="muted">Keeps the latest 30 saves (FIFO)</span>
+                            <button class="btn-dispatch" data-action="export">Export JSON</button>
+                            <button class="btn-complete" data-action="import">Import JSON</button>
+                            <input type="file" id="import-file" accept="application/json" class="hidden">
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Saved At</th><th>Orders</th><th>Completed</th><th>Revenue</th></tr></thead>
+                        <tbody id="earnings-body"></tbody>
+                    </table>
+                    <p id="earnings-note" class="muted" style="margin-top:12px">Each save keeps a copy of the orders in that dashboard period.</p>
+                </div>
+            </section>
+
+            <section id="page-riders" class="page hidden">
+                <div class="panel">
+                    <div class="panel-top">
+                        <h3>Delivery &amp; Riders</h3>
+                        <form id="rider-form" class="toolbar">
+                            <input type="text" id="rider-name" placeholder="Rider name" required>
+                            <input type="text" id="rider-phone" placeholder="Phone (optional)">
+                            <button type="submit" class="btn-primary">Add Rider</button>
+                        </form>
+                    </div>
+                    <table>
+                        <thead><tr><th>Rider</th><th>Phone</th><th>Status</th><th>Current Delivery</th><th>Delivered</th><th></th></tr></thead>
+                        <tbody id="riders-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="page-settings" class="page hidden">
+                <div class="panel">
+                    <h3>Settings</h3>
+                    <div class="setting-row">
+                        <div><strong>Dark mode</strong><div class="muted">Switch the admin panel to a dark theme.</div></div>
+                        <label class="switch"><input type="checkbox" id="dark-toggle"><span class="slider"></span></label>
+                    </div>
+                    <div class="setting-row">
+                        <div><strong>Delete All Data</strong><div class="muted">Permanently reset orders, statistics, menu items, riders, and settings to the original defaults.</div></div>
+                        <button class="btn-danger" data-action="delete-all-data">Delete All Data</button>
+                    </div>
+                    <div class="setting-row">
+                        <div><strong>Facebook Page</strong><div class="muted">Open the Putok Batok Facebook page.</div></div>
+                        <a class="btn-fb" href="https://www.facebook.com/profile.php?id=61595818104252" target="_blank" rel="noopener noreferrer">Check Facebook Page</a>
+                    </div>
+                </div>
+            </section>
+
+            <section id="page-profile" class="page hidden">
+                <div class="panel profile">
+                    <div class="avatar" id="profile-avatar">A</div>
+                    <h3 id="profile-name">Admin</h3>
+                    <p class="muted" id="profile-user">@admin</p>
+                    <p class="muted">Signed in</p>
+                    <div class="profile-actions">
+                        <a class="btn-fb" href="https://www.facebook.com/profile.php?id=61595818104252" target="_blank" rel="noopener noreferrer">Go to Facebook Page</a>
+                        <button class="btn-primary" data-action="add-account">Add Account</button>
+                        <button class="btn-dispatch" data-action="profile-reset-password">Reset Password</button>
+                        <button class="btn-danger" data-action="signout">Sign Out</button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal (filled by JS) -->
+<div id="modal-overlay" class="overlay hidden"><div class="box" id="modal-box"></div></div>
+
+<script>
+(() => {
+"use strict";
+
+/* =====================================================================
+   1. CONFIG
+   Going to a real backend? Set USE_BACKEND to true and point API_URL at
+   your server. Nothing else in the UI code needs to change.
+   ===================================================================== */
+const CONFIG = {
+    USE_BACKEND: false,
+    API_URL: "/api"
+};
+
+/* =====================================================================
+   2. API LAYER  -  the ONLY place that talks to data.
+   Every method is async and maps to one REST endpoint:
+
+     api.me()                      GET    /me
+     api.login(user, pass)         POST   /login            {username,password} -> {token,user}
+     api.logout()                  POST   /logout
+     api.getSettings()             GET    /settings
+     api.saveSettings(obj)         PUT    /settings         {dark}
+     api.getOrders()               GET    /orders
+     api.createOrder(obj)          POST   /orders
+     api.orderAction(id, act, b)   POST   /orders/:id/:act  act = accept|cancel|assign|deliver
+                                                            assign body = {riderId}
+     api.getRiders()               GET    /riders
+     api.createRider(obj)          POST   /riders
+     api.deleteRider(id)           DELETE /riders/:id
+     api.exportData()/importData() (demo only: JSON backup / restore)
+
+   Business rules (valid status steps, rider already busy, etc.) live
+   inside the API layer so the UI stays "dumb". On a real backend, those
+   rules move to your server code.
+   ===================================================================== */
+
+/* ---- 2a. Local JSON implementation (default, no server needed) ---- */
+const localApi = (() => {
+    const DB_KEY = "putokbatok_db", SESSION_KEY = "putokbatok_session";
+    const memory = {};   // fallback if the browser blocks localStorage
+
+    const store = {
+        get(k) { try { const v = localStorage.getItem(k); if (v !== null) return JSON.parse(v); } catch (e) { return memory[k] ?? null; } return null; },
+        set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { memory[k] = v; } },
+        del(k) { try { localStorage.removeItem(k); } catch (e) {} delete memory[k]; }
+    };
+
+    const seed = () => ({
+        users: [{ username: "admin", password: "admin123", name: "Admin" }],
+        settings: { dark: false },
+        riders: [
+            { id: 1, name: "Juan Dela Cruz", phone: "0917 000 0001" },
+            { id: 2, name: "Mark Santos", phone: "0917 000 0002" }
+        ],
+        orders: [],
+        menu: null
+    });
+    const load = () => {
+        const data = store.get(DB_KEY) || seed();
+        // Remove only the two original demo records, not customer-created orders.
+        if (!Array.isArray(data.earnings)) data.earnings = [];
+        if (!Array.isArray(data.menu)) data.menu = null;
+        if (Array.isArray(data.orders)) {
+            data.orders = data.orders.filter(o => !(
+                (Number(o.id) === 1001 && o.customer === "Maria Reyes" && String(o.items || "").includes("Putok Batok")) ||
+                (Number(o.id) === 1002 && o.customer === "Pedro Garcia" && String(o.items || "").includes("Putok Batok"))
+            ));
+        } else data.orders = [];
+        return data;
+    };
+    const save = (d) => store.set(DB_KEY, d);
+    const nextId = (list, start) => list.reduce((m, x) => Math.max(m, x.id), start) + 1;
+    const need = (o, status) => { if (o.status !== status) throw new Error(`Order #${o.id} is ${o.status}, not ${status}.`); };
+
+    return {
+        async me() { return store.get(SESSION_KEY); },
+        async login(username, password) {
+            const u = load().users.find(x => x.username === username && x.password === password);
+            if (!u) throw new Error("Wrong username or password.");
+            const user = { username: u.username, name: u.name };
+            store.set(SESSION_KEY, user);
+            return user;
+        },
+        async createAccount(username, password) {
+            username = String(username || "").trim();
+            if (!/^[a-zA-Z0-9_.-]{3,24}$/.test(username)) throw new Error("Username must be 3–24 characters and use only letters, numbers, dots, underscores, or hyphens.");
+            if (String(password || "").length < 6) throw new Error("Password must be at least 6 characters.");
+            const d = load();
+            if (d.users.some(u => u.username.toLowerCase() === username.toLowerCase())) throw new Error("That username is already taken.");
+            d.users.push({ username, password, name: username });
+            save(d);
+            return { username, name: username };
+        },
+        async resetPassword(username, password) {
+            const d = load();
+            const user = d.users.find(u => u.username.toLowerCase() === String(username || "").trim().toLowerCase());
+            if (!user) throw new Error("Account not found. Enter the account username on the sign-in screen first.");
+            if (String(password || "").length < 6) throw new Error("Password must be at least 6 characters.");
+            user.password = password;
+            save(d);
+            return true;
+        },
+        async logout() { store.del(SESSION_KEY); },
+
+        async getSettings() { return load().settings || { dark: false }; },
+        async saveSettings(s) { const d = load(); d.settings = { ...d.settings, ...s }; save(d); return d.settings; },
+
+        async getOrders() { return load().orders; },
+        async getEarnings() { return load().earnings || []; },
+        async getMenu() { return load().menu || DEFAULT_MENU; },
+        async saveMenu(menu) { const d = load(); d.menu = menu; save(d); return d.menu; },
+        async saveAndClearDashboard() {
+            const d = load();
+            const orders = [...d.orders];
+            const completed = orders.filter(o => o.status === "Done" || o.status === "Delivered");
+            const revenue = completed.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+            const snapshot = { id: Date.now(), savedAt: Date.now(), orderCount: orders.length,
+                completedCount: completed.length, revenue, orders };
+            d.earnings = [...(d.earnings || []), snapshot].slice(-30);
+            d.orders = [];
+            save(d);
+            return snapshot;
+        },
+        async resetAllData() { store.del(DB_KEY); store.del(SESSION_KEY); return true; },
+        async createOrder(o) {
+            const d = load();
+            const order = { id: nextId(d.orders, 1000), customer: o.customer, source: o.source, items: o.items,
+                address: o.address || "", total: Number(o.total) || 0, timeSlot: o.timeSlot || "", status: "Pending", rider: null, createdAt: Date.now() };
+            d.orders.push(order); save(d); return order;
+        },
+        async orderAction(id, action, body = {}) {
+            const d = load();
+            const o = d.orders.find(x => x.id === Number(id));
+            if (!o) throw new Error("Order not found.");
+            if (action === "accept") { need(o, "Pending"); o.status = "Preparing"; }
+            else if (action === "cancel") {
+                if (!["Pending", "Preparing"].includes(o.status)) throw new Error("This order can no longer be cancelled.");
+                o.status = "Cancelled";
+            }
+            else if (action === "assign") {
+                need(o, "Preparing");
+                const r = d.riders.find(x => x.id === Number(body.riderId));
+                if (!r) throw new Error("Pick a rider.");
+                if (d.orders.some(x => x.status === "Out for Delivery" && x.rider === r.id)) throw new Error(`${r.name} is already on a delivery.`);
+                o.status = "Out for Delivery"; o.rider = r.id;
+            }
+            else if (action === "deliver") { need(o, "Out for Delivery"); o.status = "Delivered"; }
+            else if (action === "done") { if (!ACTIVE.includes(o.status)) throw new Error("Only active orders can be marked done."); o.status = "Done"; o.rider = null; }
+            else if (action === "reschedule") { o.timeSlot = String(body.timeSlot || ""); }
+            else if (action === "remove") { d.orders = d.orders.filter(x => x.id !== Number(id)); save(d); return true; }
+            else throw new Error("Unknown action.");
+            save(d); return o;
+        },
+
+        async getRiders() { return load().riders; },
+        async createRider(r) {
+            const d = load();
+            const rider = { id: nextId(d.riders, 0), name: r.name, phone: r.phone || "" };
+            d.riders.push(rider); save(d); return rider;
+        },
+        async deleteRider(id) {
+            const d = load();
+            if (d.orders.some(o => o.status === "Out for Delivery" && o.rider === Number(id))) throw new Error("That rider is on a delivery.");
+            d.riders = d.riders.filter(r => r.id !== Number(id)); save(d);
+        },
+
+        async exportData() { return load(); },
+        async importData(data) {
+            if (!data || !Array.isArray(data.orders) || !Array.isArray(data.riders) || !Array.isArray(data.users))
+                throw new Error("File must contain orders, riders and users.");
+            save({ settings: { dark: false }, ...data });
+        }
+    };
+})();
+
+/* ---- 2b. Real backend implementation (used when CONFIG.USE_BACKEND) ---- */
+const httpApi = (() => {
+    const TOKEN_KEY = "putokbatok_token";
+    const getToken = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } };
+    const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
+
+    async function http(method, path, body) {
+        const token = getToken();
+        const res = await fetch(CONFIG.API_URL + path, {
+            method,
+            headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+        return data;
+    }
+    return {
+        async me() { try { return await http("GET", "/me"); } catch (e) { return null; } },
+        async login(username, password) { const r = await http("POST", "/login", { username, password }); setToken(r.token); return r.user; },
+        async logout() { try { await http("POST", "/logout"); } finally { setToken(null); } },
+        getSettings: () => http("GET", "/settings"),
+        saveSettings: (s) => http("PUT", "/settings", s),
+        getOrders: () => http("GET", "/orders"),
+        createOrder: (o) => http("POST", "/orders", o),
+        orderAction: (id, action, body) => http("POST", `/orders/${id}/${action}`, body),
+        getRiders: () => http("GET", "/riders"),
+        createRider: (r) => http("POST", "/riders", r),
+        deleteRider: (id) => http("DELETE", `/riders/${id}`),
+        exportData: () => http("GET", "/export"),
+        importData: (d) => http("POST", "/import", d)
+    };
+})();
+
+const api = CONFIG.USE_BACKEND ? httpApi : localApi;
+
+/* =====================================================================
+   3. UI  -  talks to `api` only, never to storage directly.
+   ===================================================================== */
+const state = { user: null, orders: [], riders: [], settings: { dark: false }, earnings: [], menu: [] };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const peso = (n) => "₱" + Number(n).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ACTIVE = ["Pending", "Preparing", "Out for Delivery"];
+const PAGES = ["dashboard", "orders", "menu", "earnings", "riders", "settings", "profile"];
+
+const riderName = (id) => (state.riders.find(r => r.id === id) || {}).name || "—";
+const sourcePill = (s) => `<span class="${s === "Facebook" ? "source-fb" : s === "Website" ? "source-web" : "source-walk"}">${esc(s)}</span>`;
+
+function statusPill(o) {
+    switch (o.status) {
+        case "Pending": return `<span class="status pending">Pending</span>`;
+        case "Preparing": return `<span class="status cooking">Preparing</span>`;
+        case "Out for Delivery": return `<span class="status delivery">Out for Delivery (${esc(riderName(o.rider))})</span>`;
+        case "Delivered": return `<span class="status delivered">Delivered</span>`;
+        case "Done": return `<span class="status done">Done</span>`;
+        default: return `<span class="status cancelled">Cancelled</span>`;
+    }
+}
+function actionButtons(o) {
+    switch (o.status) {
+        case "Pending": return `<button class="btn-accept" data-action="accept" data-id="${o.id}">Accept</button> <button class="btn-danger" data-action="cancel" data-id="${o.id}">Cancel</button>`;
+        case "Preparing": return o.source === "Walk-in" ? `<span class="muted">Walk-in order</span>` : `<button class="btn-dispatch" data-action="assign" data-id="${o.id}">Assign Rider</button>`;
+        case "Out for Delivery": return `<button class="btn-complete" data-action="deliver" data-id="${o.id}">Mark Delivered</button>`;
+        default: return `<span>✓ Done</span>`;
+    }
+}
+const emptyRow = (cols, text) => `<tr class="empty-row"><td colspan="${cols}">${text}</td></tr>`;
+
+/* ---------- Rendering ---------- */
+function renderDashboard() {
+    const active = state.orders.filter(o => ACTIVE.includes(o.status)).length;
+    const delivered = state.orders.filter(o => o.status === "Delivered" || o.status === "Done");
+    const revenue = delivered.reduce((s, o) => s + Number(o.total), 0);
+    $("stat-cards").innerHTML =
+        `<div class="card"><h3>Total Orders</h3><p>${state.orders.length}</p></div>
+         <div class="card"><h3>Active Orders</h3><p>${active}</p></div>
+         <div class="card"><h3>Done</h3><p>${delivered.length}</p></div>
+         <div class="card"><h3>Revenue</h3><p>${peso(revenue)}</p></div>`;
+    const recent = [...state.orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+    $("recent-body").innerHTML = recent.length
+        ? recent.map(o => `<tr><td>#${o.id}</td><td>${esc(o.customer)}</td><td>${peso(o.total)}</td><td>${statusPill(o)}</td></tr>`).join("")
+        : emptyRow(4, "No orders yet.");
+}
+function renderOrders() {
+    const list = state.orders.filter(o => ACTIVE.includes(o.status)).sort((a, b) => a.createdAt - b.createdAt);
+    $("orders-body").innerHTML = list.length ? list.map(o =>
+        `<tr data-status="${esc(o.status)}"><td>#${o.id}</td><td>${esc(o.timeSlot ? new Date(o.timeSlot).toLocaleString() : "Not scheduled")}</td><td>${esc(o.customer)}</td><td>${sourcePill(o.source)}</td>
+         <td>${esc(o.items)}</td><td>${esc(o.address)}</td><td>${peso(o.total)}</td>
+         <td>${statusPill(o)}</td><td>${actionButtons(o)} <button class="btn-complete" data-action="done" data-id="${o.id}">Done</button> <button class="btn-danger" data-action="remove" data-id="${o.id}">Remove</button></td></tr>`).join("")
+        : emptyRow(9, "No incoming orders yet.");
+}
+function renderMenu() {
+    const rows = MENU.map((item, index) => `<tr>
+        <td>${esc(item.name)}</td><td>${esc(item.category || "Food")}</td><td>${peso(item.price)}</td>
+        <td><button class="btn-danger" data-action="remove-menu-item" data-id="${index}">Remove</button></td>
+    </tr>`).join("");
+    $("menu-body").innerHTML = rows || emptyRow(4, "No menu items yet. Add your first item above.");
+}
+function renderEarnings() {
+    const rows = [...state.earnings].sort((a,b) => b.savedAt - a.savedAt);
+    $("earnings-body").innerHTML = rows.length ? rows.map(batch => `
+        <tr><td>${new Date(batch.savedAt).toLocaleString()}</td><td>${batch.orderCount}</td>
+        <td>${batch.completedCount}</td><td>${peso(batch.revenue)}</td></tr>
+    `).join("") : emptyRow(4, "No statistics saved yet.");
+    $("earnings-note").textContent = `Showing ${rows.length} of 30 maximum saved statistics records. Each record retains the orders from that period.`;
+}
+function openAddFood() {
+    openModal(`<h3>Add Food to Menu</h3>
+        <form id="modal-form" data-form="add-food" style="display:flex;flex-direction:column;gap:10px">
+            <label>Food / drink name<input name="name" required maxlength="80" placeholder="e.g. Beef pares"></label>
+            <label>Selling price (₱)<input name="price" type="number" min="0.01" step="0.01" required></label>
+            <label>Category<select name="category"><option>Food</option><option>Drinks</option></select></label>
+            <div class="toolbar" style="justify-content:flex-end"><button type="button" class="btn-secondary" data-action="close-modal">Cancel</button><button type="submit" class="btn-primary">Add to Menu</button></div>
+        </form>`);
+}
+function renderRiders() {
+    $("riders-body").innerHTML = state.riders.length ? state.riders.map(r => {
+        const job = state.orders.find(o => o.rider === r.id && o.status === "Out for Delivery");
+        const done = state.orders.filter(o => o.rider === r.id && o.status === "Delivered").length;
+        return `<tr><td>${esc(r.name)}</td><td>${esc(r.phone || "—")}</td>
+            <td>${job ? `<span class="status delivery">On Delivery</span>` : `<span class="status free">Available</span>`}</td>
+            <td>${job ? `#${job.id} – ${esc(job.customer)}` : "—"}</td><td>${done}</td>
+            <td>${job ? "" : `<button class="btn-danger" data-action="remove-rider" data-id="${r.id}">Remove</button>`}</td></tr>`;
+    }).join("") : emptyRow(6, "No riders yet. Add one above.");
+}
+function renderProfile() {
+    if (!state.user) return;
+    const name = state.user.name || state.user.username;
+    $("profile-avatar").textContent = name.charAt(0).toUpperCase();
+    $("profile-name").textContent = name;
+    $("profile-user").textContent = "@" + state.user.username;
+}
+function renderAll() {
+    const n = state.orders.filter(o => ACTIVE.includes(o.status)).length;
+    $("sidebar-badge").textContent = n > 0 ? n : "";
+    renderDashboard(); renderOrders(); renderMenu(); renderEarnings(); renderRiders(); renderProfile();
+    $("dark-toggle").checked = !!state.settings.dark;
+}
+function applyTheme() { document.body.classList.toggle("dark", !!state.settings.dark); }
+
+/* ---------- Data loading ---------- */
+async function refresh() {
+    const [orders, riders, earnings, menu] = await Promise.all([api.getOrders(), api.getRiders(), api.getEarnings(), api.getMenu()]);
+    state.orders = orders; state.riders = riders; state.earnings = earnings; state.menu = menu;
+    MENU = menu;
+    renderAll();
+}
+async function run(fn) {               // run an action, show any error, refresh the screen
+    try { await fn(); await refresh(); } catch (err) { alert(err.message || err); }
+}
+
+/* ---------- Routing (#dashboard, #orders, ...) ---------- */
+function route() {
+    if (!state.user) return;
+    let page = location.hash.replace("#", "");
+    if (!PAGES.includes(page)) page = "dashboard";
+    PAGES.forEach(p => $("page-" + p).classList.toggle("hidden", p !== page));
+    document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.page === page));
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- Sign in / out ---------- */
+function showLogin() {
+    $("app").classList.add("hidden");
+    $("login-overlay").classList.remove("hidden");
+}
+async function showApp() {
+    $("login-overlay").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    try { state.settings = await api.getSettings(); applyTheme(); } catch (e) {}
+    await refresh();
+    route();
+}
+async function signOut() {
+    try { await api.logout(); } catch (e) {}
+    state.user = null; state.orders = []; state.riders = [];
+    $("login-form").reset(); $("login-error").textContent = "";
+    closeModal(); showLogin();
+}
+$("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+        state.user = await api.login($("login-user").value.trim(), $("login-pass").value);
+        $("login-error").textContent = "";
+        await showApp();
+    } catch (err) { $("login-error").textContent = err.message; }
+});
+
+/* ---------- Modal ---------- */
+function openModal(html) { $("modal-box").innerHTML = html; $("modal-overlay").classList.remove("hidden"); }
+function closeModal() { $("modal-overlay").classList.add("hidden"); $("modal-box").innerHTML = ""; }
+$("modal-overlay").addEventListener("mousedown", (e) => { if (e.target === $("modal-overlay")) closeModal(); });
+
+const DEFAULT_MENU = [
+    { name: "Chicken pastil", price: 75, category: "Food" },
+    { name: "Crispy pata w/ adobo rice", price: 150, category: "Food" },
+    { name: "Pork adobo sa asin", price: 150, category: "Food" },
+    { name: "Chicharon bulaklak w/ adobo rice", price: 130, category: "Food" },
+    { name: "Isaw ng baboy", price: 130, category: "Food" },
+    { name: "Dragon fruit drink (12 oz)", price: 39, category: "Drinks" },
+    { name: "Mango drink (12 oz)", price: 39, category: "Drinks" },
+    { name: "Avocado drink (12 oz)", price: 39, category: "Drinks" },
+    { name: "Melon drink (12 oz)", price: 39, category: "Drinks" }
+];
+let MENU = [...DEFAULT_MENU];
+function openNewOrder() {
+    const menuRows = (category) => MENU.map((item, index) => item.category === category
+        ? `<label style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border)">
+             <span>${esc(item.name)} <span class="muted">— ${peso(item.price)}</span></span>
+             <input type="number" class="menu-qty" data-menu-index="${index}" min="0" step="1" value="0" aria-label="Quantity of ${esc(item.name)}" style="width:70px">
+           </label>` : "").join("");
+    openModal(`<h3>New Order</h3>
+        <form id="modal-form" data-form="new-order" style="display:flex;flex-direction:column;gap:10px">
+            <label>Customer name (required)
+                <input type="text" name="customer" placeholder="Enter customer's full name" autocomplete="name" required>
+            </label>
+            <label id="timeslot-field">Order time slot <input type="datetime-local" name="timeSlot"></label>
+            <label>Order source
+                <select name="source"><option value="Facebook">Facebook</option><option value="Walk-in">Walk-in</option></select>
+            </label>
+            <div style="max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:5px;padding:10px">
+                <strong>Food</strong>${menuRows("Food")}
+                <strong style="display:block;margin-top:12px">Drinks — 12 oz</strong>${menuRows("Drinks")}
+            </div>
+            <p id="menu-total" style="font-weight:bold;text-align:right">Total: ₱0.00</p>
+            <label id="address-field">Delivery address <input type="text" name="address" placeholder="Delivery address"></label>
+            <div class="dialog-actions">
+                <button type="button" class="btn-complete" data-action="close-modal">Cancel</button>
+                <button type="submit" class="btn-accept">Confirm Order</button>
+            </div>
+        </form>`);
+    const form = $("modal-form");
+    const sourceSelect = form.elements.source;
+    const timeInput = form.elements.timeSlot;
+    const addressInput = form.elements.address;
+    const updateSourceFields = () => {
+        const walkIn = sourceSelect.value === "Walk-in";
+        timeInput.required = !walkIn;
+        addressInput.required = !walkIn;
+        $("timeslot-field").classList.toggle("hidden", walkIn);
+        $("address-field").classList.toggle("hidden", walkIn);
+        if (walkIn) { timeInput.value = ""; addressInput.value = ""; }
+    };
+    sourceSelect.addEventListener("change", updateSourceFields);
+    updateSourceFields();
+    const updateTotal = () => {
+        const total = [...form.querySelectorAll(".menu-qty")].reduce((sum, input) => {
+            const qty = Math.max(0, Math.floor(Number(input.value) || 0));
+            input.value = qty;
+            return sum + qty * MENU[Number(input.dataset.menuIndex)].price;
+        }, 0);
+        $("menu-total").textContent = `Total: ${peso(total)}`;
+    };
+    form.addEventListener("input", (e) => {
+        if (e.target.classList.contains("menu-qty")) updateTotal();
+    });
+}
+function openAssign(orderId) {
+    const busy = state.orders.filter(o => o.status === "Out for Delivery").map(o => o.rider);
+    const free = state.riders.filter(r => !busy.includes(r.id));
+    if (!state.riders.length) return alert("Add a rider first in Delivery & Riders.");
+    if (!free.length) return alert("All riders are currently on a delivery.");
+    openModal(`<h3>Assign Rider</h3>
+        <form id="modal-form" data-form="assign" data-id="${orderId}" style="display:flex;flex-direction:column;gap:10px">
+            <select name="riderId">${free.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select>
+            <div class="dialog-actions">
+                <button type="button" class="btn-complete" data-action="close-modal">Cancel</button>
+                <button type="submit" class="btn-dispatch">Assign</button>
+            </div>
+        </form>`);
+}
+
+function openAddAccount() {
+    openModal(`<h3>Add Account</h3>
+        <form id="modal-form" data-form="add-account" style="display:flex;flex-direction:column;gap:10px">
+            <label>Username<input name="username" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9_.-]+" autocomplete="username" required></label>
+            <label>Password<input name="password" type="password" minlength="6" autocomplete="new-password" required></label>
+            <p class="muted">Username: 3–24 characters. Password: at least 6 characters.</p>
+            <div class="dialog-actions"><button type="button" class="btn-complete" data-action="close-modal">Cancel</button><button type="submit" class="btn-primary">Create Account</button></div>
+        </form>`);
+}
+function openPasswordReset(username) {
+    if (!username) { alert("Enter the account username in the sign-in username field first."); $("login-user").focus(); return; }
+    openModal(`<h3>Reset Password</h3>
+        <p class="muted">Account: <strong>${esc(username)}</strong></p>
+        <form id="modal-form" data-form="reset-password" data-username="${esc(username)}" style="display:flex;flex-direction:column;gap:10px">
+            <label>Create new password<input name="password" type="password" minlength="6" autocomplete="new-password" required></label>
+            <label>Confirm new password<input name="confirmPassword" type="password" minlength="6" autocomplete="new-password" required></label>
+            <div class="dialog-actions"><button type="button" class="btn-complete" data-action="close-modal">Cancel</button><button type="submit" class="btn-primary">Save New Password</button></div>
+        </form>`);
+}
+
+/* ---------- Clicks (one listener for every button) ---------- */
+document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-action]");
+    if (!el) return;
+    const { action, id } = el.dataset;
+    if (el.tagName === "A") e.preventDefault();
+
+    switch (action) {
+        case "signout": signOut(); break;
+        case "new-order": openNewOrder(); break;
+        case "close-modal": closeModal(); break;
+        case "accept": run(() => api.orderAction(id, "accept")); break;
+        case "deliver": run(() => api.orderAction(id, "deliver")); break;
+        case "done": if (confirm(`Mark order #${id} as done?`)) run(() => api.orderAction(id, "done")); break;
+        case "cancel": if (confirm(`Cancel order #${id}?`)) run(() => api.orderAction(id, "cancel")); break;
+        case "assign": openAssign(id); break;
+        case "remove": if (confirm(`Permanently remove order #${id}?`)) run(() => api.orderAction(id, "remove")); break;
+        case "remove-rider": if (confirm("Remove this rider?")) run(() => api.deleteRider(id)); break;
+        case "export": exportJson(); break;
+        case "import": $("import-file").click(); break;
+        case "save-clear-dashboard":
+            if (!state.orders.length) { alert("There are no dashboard orders to save."); break; }
+            if (confirm("Save this dashboard period to Statistics and clear all current orders? The latest 30 saves will be kept; older saves will be removed automatically.")) {
+                run(async () => { await api.saveAndClearDashboard(); await refresh(); });
+            }
+            break;
+        case "add-food": openAddFood(); break;
+        case "add-account": openAddAccount(); break;
+        case "forgot-password": openPasswordReset($("login-user").value.trim()); break;
+        case "profile-reset-password": openPasswordReset(state.user && state.user.username); break;
+        case "remove-menu-item":
+            if (confirm(`Remove “${MENU[Number(id)]?.name || "this item"}” from the menu?`)) {
+                run(async () => { MENU = MENU.filter((item, index) => index !== Number(id)); await api.saveMenu(MENU); });
+            }
+            break;
+        case "delete-all-data":
+            if (confirm("WARNING: This permanently deletes ALL orders, statistics, menu changes, riders, and settings, and resets the system to its original defaults. Continue?")) {
+                (async () => {
+                    try { await api.resetAllData(); state.user = null; state.orders = []; state.riders = []; state.earnings = []; MENU = [...DEFAULT_MENU]; closeModal(); location.hash = ""; showLogin(); alert("All system data has been reset. Sign in with the default admin account."); }
+                    catch (err) { alert(err.message || err); }
+                })();
+            }
+            break;
+    }
+});
+
+/* ---------- Forms ---------- */
+document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (form.id === "login-form") return;           // handled above
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+
+    if (form.dataset.form === "add-account") {
+        const username = String(data.username || "").trim();
+        const password = String(data.password || "");
+        run(async () => { await api.createAccount(username, password); closeModal(); alert(`Account “${username}” created. You can now sign in with it.`); });
+        return;
+    }
+    if (form.dataset.form === "reset-password") {
+        const password = String(data.password || "");
+        if (password !== String(data.confirmPassword || "")) { alert("The passwords do not match."); return; }
+        run(async () => { await api.resetPassword(form.dataset.username, password); closeModal(); alert("Password updated successfully."); });
+        return;
+    }
+    if (form.dataset.form === "add-food") {
+        const name = String(data.name || "").trim();
+        const price = Number(data.price);
+        if (!name || !Number.isFinite(price) || price <= 0) { alert("Enter a valid menu name and selling price."); return; }
+        if (MENU.some(item => item.name.toLowerCase() === name.toLowerCase())) { alert("That menu item already exists."); return; }
+        run(async () => { MENU = [...MENU, { name, price, category: data.category === "Drinks" ? "Drinks" : "Food" }]; await api.saveMenu(MENU); closeModal(); await refresh(); });
+        return;
+    }
+    if (form.dataset.form === "new-order") {
+        const quantities = [...form.querySelectorAll(".menu-qty")].map(input =>
+            Math.max(0, Math.floor(Number(input.value) || 0)));
+        const selected = MENU.map((item, index) => ({ ...item, qty: quantities[index] }))
+            .filter(item => item.qty > 0);
+        if (!selected.length) { alert("Please select at least one menu item."); return; }
+        data.customer = String(data.customer || "").trim();
+        if (!data.customer) { alert("Please enter the customer's name."); form.elements.customer.focus(); return; }
+        data.items = selected.map(item => `${item.qty}x ${item.name}`).join(", ");
+        data.total = selected.reduce((sum, item) => sum + item.qty * item.price, 0);
+        if (data.source === "Walk-in") { data.timeSlot = ""; data.address = ""; }
+        else {
+            if (!data.timeSlot) { alert("Please choose a delivery time slot for Facebook orders."); form.elements.timeSlot.focus(); return; }
+            if (!String(data.address || "").trim()) { alert("Please enter a delivery address for Facebook orders."); form.elements.address.focus(); return; }
+        }
+        const confirmed = confirm(
+            `Confirm this order?\n\nCustomer: ${data.customer}\nSource: ${data.source}\nItems: ${data.items}\nTotal: ${peso(data.total)}\n${data.source === "Walk-in" ? "No delivery address or time slot needed." : `Delivery address: ${data.address}\nTime slot: ${new Date(data.timeSlot).toLocaleString()}`}`
+        );
+        if (!confirmed) return;
+        run(async () => { await api.createOrder(data); closeModal(); });
+    } else if (form.dataset.form === "assign") {
+        run(async () => { await api.orderAction(form.dataset.id, "assign", { riderId: data.riderId }); closeModal(); });
+    } else if (form.id === "rider-form") {
+        run(async () => {
+            await api.createRider({ name: $("rider-name").value.trim(), phone: $("rider-phone").value.trim() });
+            form.reset();
+        });
+    }
+});
+
+/* ---------- Filters, settings, export / import ---------- */
+$("dark-toggle").addEventListener("change", async (e) => {
+    state.settings.dark = e.target.checked;
+    applyTheme();
+    try { await api.saveSettings({ dark: state.settings.dark }); } catch (err) { alert(err.message); }
+});
+
+async function exportJson() {
+    try {
+        const blob = new Blob([JSON.stringify(await api.exportData(), null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "putokbatok-data.json"; a.click();
+        URL.revokeObjectURL(a.href);
+    } catch (err) { alert(err.message); }
+}
+$("import-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+        const data = JSON.parse(await file.text());
+        if (!confirm("Replace all current data with this file?")) return;
+        await api.importData(data);
+        state.settings = await api.getSettings(); applyTheme();
+        await refresh();
+    } catch (err) { alert("Could not import that file: " + err.message); }
+});
+
+/* ---------- Live clock and current-month calendar ---------- */
+function renderCurrentDateTime() {
+    const now = new Date();
+    $("current-date").textContent = now.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    $("current-clock").textContent = now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const year = now.getFullYear(), month = now.getMonth();
+    $("calendar-title").textContent = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const firstDay = new Date(year, month, 1).getDay();
+    const days = new Date(year, month + 1, 0).getDate();
+    const headers = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    let html = headers.map(d => `<strong>${d}</strong>`).join("");
+    for (let i = 0; i < firstDay; i++) html += `<span></span>`;
+    for (let day = 1; day <= days; day++) {
+        const today = day === now.getDate();
+        html += `<span style="padding:5px 0;border-radius:5px;${today ? "background:orange;color:white;font-weight:bold" : ""}"${today ? ' aria-current="date"' : ""}>${day}</span>`;
+    }
+    $("current-calendar").innerHTML = html;
+}
+renderCurrentDateTime();
+setInterval(renderCurrentDateTime, 1000);
+
+/* ---------- Start ---------- */
+(async function init() {
+    try { state.settings = await api.getSettings(); applyTheme(); } catch (e) {}
+    state.user = await api.me();
+    if (state.user) await showApp(); else showLogin();
+})();
+
+})();
+</script>
+</body>
+</html>--
